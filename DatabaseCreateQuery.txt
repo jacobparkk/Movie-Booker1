@@ -1,0 +1,238 @@
+-- schema create statement 
+CREATE SCHEMA IF NOT EXISTS `cinema_ebooking`;
+USE `cinema_ebooking`;
+
+-- table create statements
+-- Create tables with no foreign key dependencies first
+CREATE TABLE `users` (
+  `user_id` bigint NOT NULL AUTO_INCREMENT,
+  `username` varchar(50) NOT NULL,
+  `email` varchar(100) NOT NULL,
+  `password_hash` varchar(255) NOT NULL,
+  `first_name` varchar(50) DEFAULT NULL,
+  `last_name` varchar(50) DEFAULT NULL,
+  `phone` varchar(20) DEFAULT NULL,
+  `street` varchar(255) DEFAULT NULL,
+  `city` varchar(100) DEFAULT NULL,
+  `state` varchar(50) DEFAULT NULL,
+  `zip_code` varchar(20) DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `role` enum('customer','admin') NOT NULL DEFAULT 'customer',
+  `account_status` enum('active', 'inactive', 'suspended') NULL,
+  PRIMARY KEY (`user_id`),
+  UNIQUE KEY `username` (`username`),
+  UNIQUE KEY `email` (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `movies` (
+  `movie_id` bigint NOT NULL AUTO_INCREMENT,
+  `title` varchar(255) NOT NULL,
+  `description` text,
+  `duration_minutes` int NOT NULL,
+  `rating` varchar(10) DEFAULT NULL,
+  `release_date` date DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `trailer_url` varchar(255) DEFAULT NULL,
+  `category` varchar(100) DEFAULT NULL,
+  `director` varchar(255) DEFAULT NULL,
+  `producer` varchar(255) DEFAULT NULL,
+  `synopsis` text,
+  `trailer_picture` varchar(500) DEFAULT NULL,
+  PRIMARY KEY (`movie_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Additional tables for Movie entity collections
+CREATE TABLE `movie_cast` (
+  `movie_id` bigint NOT NULL,
+  `movie_cast` varchar(255) NOT NULL,
+  KEY `movie_id` (`movie_id`),
+  CONSTRAINT `movie_cast_ibfk_1` FOREIGN KEY (`movie_id`) REFERENCES `movies` (`movie_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `reviews` (
+  `movie_id` bigint NOT NULL,
+  `reviews` text NOT NULL,
+  KEY `movie_id` (`movie_id`),
+  CONSTRAINT `reviews_ibfk_1` FOREIGN KEY (`movie_id`) REFERENCES `movies` (`movie_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `promotions` (
+  `promo_id` bigint NOT NULL AUTO_INCREMENT,
+  `code` varchar(50) NOT NULL,
+  `description` text,
+  `discount_percentage` decimal(5,2) NOT NULL,
+  `valid_from` date NOT NULL,
+  `valid_to` date NOT NULL,
+  PRIMARY KEY (`promo_id`),
+  UNIQUE KEY `code` (`code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `pricing_settings` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `setting_key` varchar(50) NOT NULL,
+  `setting_value` decimal(6,2) NOT NULL,
+  `description` varchar(255) DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` bigint DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `setting_key` (`setting_key`),
+  KEY `idx_setting_key` (`setting_key`),
+  KEY `updated_by` (`updated_by`),
+  CONSTRAINT `pricing_settings_ibfk_1` FOREIGN KEY (`updated_by`) REFERENCES `users` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Insert initial pricing values
+INSERT INTO `pricing_settings` (`setting_key`, `setting_value`, `description`) VALUES
+('CHILD_PRICE', 8.50, 'Ticket price for children'),
+('ADULT_PRICE', 14.00, 'Ticket price for adults'),
+('SENIOR_PRICE', 9.50, 'Ticket price for seniors'),
+('ONLINE_FEE', 1.50, 'Online booking fee'),
+('SALES_TAX', 0.07, 'Sales tax rate (as decimal)');
+
+-- Create tables that reference the above tables
+CREATE TABLE `paymentcards` (
+  `card_id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` bigint NOT NULL,
+  `card_type` varchar(50) DEFAULT NULL,
+  `card_number` varchar(255) NOT NULL,
+  `card_holder_name` varchar(100) NOT NULL,
+  `expiry_date` date NOT NULL,
+  `cvv` varchar(255) DEFAULT NULL,
+  `billing_street` varchar(255) DEFAULT NULL,
+  `billing_city` varchar(100) DEFAULT NULL,
+  `billing_state` varchar(50) DEFAULT NULL,
+  `billing_zip_code` varchar(20) DEFAULT NULL,
+  PRIMARY KEY (`card_id`),
+  KEY `user_id` (`user_id`),
+  CONSTRAINT `paymentcards_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `showtimes` (
+  `showtime_id` bigint NOT NULL AUTO_INCREMENT,
+  `movie_id` bigint NOT NULL,
+  `show_date` date NOT NULL,
+  `show_time` time NOT NULL,
+  `theater_number` int NOT NULL,
+  `available_seats` int NOT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`showtime_id`),
+  KEY `movie_id` (`movie_id`),
+  CONSTRAINT `showtimes_ibfk_1` FOREIGN KEY (`movie_id`) REFERENCES `movies` (`movie_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Create tables that reference multiple tables
+CREATE TABLE `bookings` (
+  `booking_id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` bigint NOT NULL,
+  `showtime_id` bigint NOT NULL,
+  `booking_date` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `total_price` decimal(8,2) NOT NULL,
+  `status` enum('Pending','Confirmed','Cancelled') DEFAULT 'Pending',
+  PRIMARY KEY (`booking_id`),
+  KEY `user_id` (`user_id`),
+  KEY `showtime_id` (`showtime_id`),
+  CONSTRAINT `bookings_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`),
+  CONSTRAINT `bookings_ibfk_2` FOREIGN KEY (`showtime_id`) REFERENCES `showtimes` (`showtime_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `tickets` (
+  `ticket_id` bigint NOT NULL AUTO_INCREMENT,
+  `booking_id` bigint NOT NULL,
+  `seat_number` varchar(10) NOT NULL,
+  `ticket_type` enum('Adult','Child','Senior') NOT NULL,
+  `price` decimal(6,2) NOT NULL,
+  PRIMARY KEY (`ticket_id`),
+  KEY `booking_id` (`booking_id`),
+  CONSTRAINT `tickets_ibfk_1` FOREIGN KEY (`booking_id`) REFERENCES `bookings` (`booking_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- views create statement
+CREATE ALGORITHM=UNDEFINED 
+DEFINER=`root`@`localhost` 
+SQL SECURITY DEFINER
+VIEW `bookingSummary` AS
+SELECT 
+    b.booking_id,
+    u.username,
+    m.title,
+    s.show_date,
+    s.show_time,
+    b.total_price,
+    b.status
+FROM bookings b
+JOIN users u 
+    ON b.user_id = u.user_id
+JOIN showtimes s 
+    ON b.showtime_id = s.showtime_id
+JOIN movies m 
+    ON s.movie_id = m.movie_id
+ORDER BY b.booking_date DESC;
+
+-- stored procedures create statements
+DELIMITER $$
+CREATE DEFINER=`root`@`localhost` PROCEDURE `AddMovie`(
+    IN p_title VARCHAR(255),
+    IN p_description TEXT,
+    IN p_duration_minutes INT,
+    IN p_rating VARCHAR(10),
+    IN p_release_date DATE
+)
+BEGIN
+    INSERT INTO Movies (title, description, duration_minutes, rating, release_date)
+    VALUES (p_title, p_description, p_duration_minutes, p_rating, p_release_date);
+END$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE DEFINER=`root`@`localhost` PROCEDURE `BookTickets`(
+    IN p_user_id INT,
+    IN p_showtime_id INT,
+    IN p_total_price DECIMAL(8,2)
+)
+BEGIN
+    INSERT INTO Bookings (user_id, showtime_id, total_price, status)
+    VALUES (p_user_id, p_showtime_id, p_total_price, 'Pending');
+END$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE DEFINER=`root`@`localhost` PROCEDURE `CancelBooking`(IN p_booking_id INT)
+BEGIN
+    UPDATE Bookings
+    SET status = 'Cancelled'
+    WHERE booking_id = p_booking_id;
+END$$
+DELIMITER ;
+
+-- function create statements
+DELIMITER $$
+CREATE DEFINER=`root`@`localhost` FUNCTION `CalculateDiscountedPrice`(
+    base_price DECIMAL(8,2),
+    discount_percentage DECIMAL(5,2)
+) RETURNS decimal(8,2)
+    DETERMINISTIC
+BEGIN
+    RETURN base_price - (base_price * (discount_percentage / 100));
+END$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE DEFINER=`root`@`localhost` FUNCTION `GetAvailableSeats`(p_showtime_id INT) RETURNS int
+    DETERMINISTIC
+BEGIN
+    DECLARE total_seats INT;
+    DECLARE booked_seats INT;
+
+    SELECT available_seats INTO total_seats
+    FROM Showtimes
+    WHERE showtime_id = p_showtime_id;
+
+    SELECT COUNT(*) INTO booked_seats
+    FROM Tickets t
+    JOIN Bookings b ON t.booking_id = b.booking_id
+    WHERE b.showtime_id = p_showtime_id
+    AND b.status = 'Confirmed';
+
+    RETURN total_seats - booked_seats;
+END$$
+DELIMITER ;

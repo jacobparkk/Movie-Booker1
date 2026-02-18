@@ -1,0 +1,5 @@
+{
+  "name": "CineBook Pro",
+  "description": "A modern, web-based Cinema E-Booking System that allows users to browse movies, book tickets, select seats, and manage their accounts. It also provides a comprehensive dashboard for administrators to manage movies, users, and promotions.",
+  "requestFramePermissions": []
+}
