@@ -20,10 +20,12 @@ What it provides
 
 Quick start (local, MySQL)
 1. Create a local MySQL database (example name used in project: `cinema_ebooking`). See `DatabaseCreateQuery.txt` for schema.
-2. Configure database credentials in `Movie-Booker-back-end/src/main/resources/application.properties` or provide the following environment variables at runtime:
+2. Provide secrets as environment variables at runtime (they are not stored in `application.properties`):
     - SPRING_DATASOURCE_URL (e.g. `jdbc:mysql://localhost:3306/cinema_ebooking`)
     - SPRING_DATASOURCE_USERNAME
     - SPRING_DATASOURCE_PASSWORD
+    - SPRING_MAIL_USERNAME and SPRING_MAIL_PASSWORD (a Gmail app password, for confirmation and reset emails)
+    - ENCRYPTION_SECRET_KEY (exactly 16 characters; encrypts stored payment cards)
 3. From the `Movie-Booker-back-end` directory run (Windows):
 
     ./mvnw.cmd spring-boot:run
